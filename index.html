@@ -248,6 +248,26 @@
             background-color: var(--primary-hover);
         }
 
+        .result-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .result-actions .btn {
+            flex: 1;
+            width: auto;
+        }
+
+        @media (max-width: 480px) {
+            .result-actions {
+                flex-wrap: wrap;
+            }
+
+            .result-actions .btn {
+                flex-basis: 100%;
+            }
+        }
+
         .btn-success {
             background-color: var(--success);
         }
@@ -313,7 +333,10 @@
                 <textarea id="base64Output" readonly placeholder="O código Base64 aparecerá aqui..."></textarea>
             </div>
 
-            <button class="btn" id="copyBtn" onclick="copyToClipboard()">Copiar Código Base64</button>
+            <div class="result-actions">
+                <button class="btn" id="copyBtn" onclick="copyToClipboard()">Copiar Código Base64</button>
+                <button class="btn" id="saveImageBtn" onclick="saveImage()">Salvar Imagem</button>
+            </div>
         </div>
     </div>
 
@@ -466,6 +489,38 @@
             }
 
             resultContainer.classList.add('active');
+        }
+
+        // Salvar a mesma imagem otimizada exibida na prévia e no código Base64
+        function saveImage() {
+            const dataUrl = base64Output.value;
+            const match = /^data:(image\/[a-z0-9.+-]+);base64,([a-z0-9+/=]+)$/i.exec(dataUrl);
+            if (!match) {
+                alert('Converta uma imagem antes de salvar.');
+                return;
+            }
+
+            const mimeType = match[1].toLowerCase();
+            const extensions = {
+                'image/jpeg': 'jpg',
+                'image/png': 'png',
+                'image/webp': 'webp',
+                'image/gif': 'gif',
+                'image/bmp': 'bmp',
+                'image/avif': 'avif'
+            };
+            const extension = extensions[mimeType] || mimeType.split('/')[1].split('+')[0];
+            const binary = atob(match[2]);
+            const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
+            const blob = new Blob([bytes], { type: mimeType });
+            const objectUrl = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = objectUrl;
+            link.download = 'imagem-otimizada.' + extension;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(objectUrl), 30000);
         }
 
         // Copiar para área de transferência
